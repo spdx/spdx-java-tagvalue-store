@@ -779,6 +779,7 @@ public class BuildDocument implements TagValueBehavior {
 			inPackageDefinition = false;
 			inAnnotation = false;
 			inExtractedLicenseDefinition = false;
+			checkDuplicateId(value, lineNumber);
 			this.lastSnippet = new SpdxSnippet(modelStore, documentNamespace, value, copyManager, true);
 			this.lastSnippetLineNumber = lineNumber;
 		} else {
@@ -786,6 +787,19 @@ public class BuildDocument implements TagValueBehavior {
 		}
 	}
 
+
+	/**
+	 * Checks that no element with the same SPDX ID has already been defined
+	 * @param id SPDX ID of the element being added
+	 * @param lineNumber line number where the element is defined
+	 * @throws InvalidSpdxTagFileException if the SPDX ID is already used by another element
+	 */
+	private void checkDuplicateId(String id, int lineNumber) throws InvalidSpdxTagFileException {
+		if (elementIdLineNumberMap.containsKey(id)) {
+			throw new InvalidSpdxTagFileException("Duplicate SPDX ID: " + id + " at line " + lineNumber +
+					", already defined at line " + elementIdLineNumberMap.get(id));
+		}
+	}
 
 	private void addLastPackage() throws InvalidSPDXAnalysisException {
 		if (this.lastPackage != null) {
@@ -795,6 +809,7 @@ public class BuildDocument implements TagValueBehavior {
 				this.warningMessages.add("Missing SPDX ID for package defined at "+lastPackageLineNumber);
 				this.lastPackageId = modelStore.getNextId(IdType.SpdxId, documentNamespace);
 			}
+			checkDuplicateId(lastPackageId, lastPackageLineNumber);
 			SpdxPackage newPkg = new SpdxPackage(modelStore, documentNamespace, lastPackageId, copyManager, true);
 			newPkg.copyFrom(lastPackage);
 			modelStore.delete(documentNamespace, lastPackage.getId());
@@ -816,6 +831,7 @@ public class BuildDocument implements TagValueBehavior {
 			    this.warningMessages.add("Missing SPDX ID for file defined at line "+this.lastFileLineNumber);
 			    lastFileId = modelStore.getNextId(IdType.SpdxId, documentNamespace);
 			}
+			checkDuplicateId(lastFileId, lastFileLineNumber);
 			SpdxFile newFile = new SpdxFile(modelStore, documentNamespace, lastFileId, copyManager, true);
 			newFile.copyFrom(this.lastFile);
 			modelStore.delete(documentNamespace, lastFile.getId());
@@ -1063,6 +1079,7 @@ public class BuildDocument implements TagValueBehavior {
 			inFileDefinition = false;
 			inPackageDefinition = false;
 			inAnnotation = false;
+			checkDuplicateId(value, lineNumber);
 			this.lastSnippet = new SpdxSnippet(modelStore, documentNamespace, value, copyManager, true);
 			elementIdLineNumberMap.put(value, lineNumber);
 			this.lastSnippetLineNumber = lineNumber;
