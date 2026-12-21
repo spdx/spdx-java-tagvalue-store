@@ -367,6 +367,31 @@ public class TestBuildDocument extends TestCase {
 			"LicenseID: "+MISSING_TEXT_LICENSE_REF+"\n"
 			+ "LicenseName: Unlicense\n";
 
+	String TAG_DOCUMENT_DUPLICATE_IDS_HEADER = "SPDXVersion: SPDX-2.3\n" +
+			"DataLicense: CC0-1.0\n" +
+			"SPDXID: SPDXRef-DOCUMENT\n" +
+			"DocumentName: duplicate-ids\n" +
+			"DocumentNamespace: "+DOC_NAMESPACE+"\n" +
+			"Creator: Tool: test\n" +
+			"Created: 2022-11-26T18:45:28Z\n";
+	
+	String TAG_FILE = "FileName: ./f1.c\n" +
+			"SPDXID: SPDXRef-file\n" +
+			"FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709\n" +
+			"LicenseConcluded: NOASSERTION\n" +
+			"FileCopyrightText: NOASSERTION\n";
+	
+	String TAG_SNIPPET = "SnippetSPDXID: SPDXRef-snippet\n" +
+			"SnippetFromFileSPDXID: SPDXRef-file\n" +
+			"SnippetByteRange: 1:5\n" +
+			"SnippetLicenseConcluded: NOASSERTION\n" +
+			"SnippetCopyrightText: NOASSERTION\n";
+	
+	String TAG_PACKAGE = "PackageName: a\n" +
+			"SPDXID: SPDXRef-pkg\n" +
+			"PackageDownloadLocation: NOASSERTION\n" +
+			"FilesAnalyzed: false\n";
+
 	IModelCopyManager copyManager;
 	/* (non-Javadoc)
 	 * @see junit.framework.TestCase#setUp()
@@ -410,6 +435,26 @@ public class TestBuildDocument extends TestCase {
 		List<String> verify = new SpdxDocument(modelStore, DOC_NAMESPACE, null, false).verify();
 		assertEquals(1, verify.size());
 		assertTrue(verify.get(0).contains(MISSING_TEXT_LICENSE_REF));
+	}
+	
+	public void testDuplicateIds() throws Exception {
+		assertDuplicateId(TAG_FILE + TAG_FILE, "SPDXRef-file");
+		assertDuplicateId(TAG_FILE + TAG_SNIPPET + TAG_SNIPPET, "SPDXRef-snippet");
+		assertDuplicateId(TAG_PACKAGE + TAG_PACKAGE, "SPDXRef-pkg");
+	}
+	
+	private void assertDuplicateId(String elements, String duplicateId) throws Exception {
+		InputStream bais = new ByteArrayInputStream((TAG_DOCUMENT_DUPLICATE_IDS_HEADER + elements).getBytes());
+		HandBuiltParser parser = new HandBuiltParser(new NoCommentInputStream(bais));
+		Properties constants = CommonCode.getTextFromProperties("org/spdx/tag/SpdxTagValueConstants.properties");
+		IModelStore modelStore = new InMemSpdxStore();
+		parser.setBehavior(new BuildDocument(modelStore, constants, new ArrayList<>()));
+		try {
+			parser.data();
+			fail("Duplicate SPDX ID " + duplicateId + " was not detected");
+		} catch (InvalidSpdxTagFileException e) {
+			assertTrue(e.getMessage().contains("Duplicate SPDX ID: " + duplicateId));
+		}
 	}
 	
 	public void testPackagefiles() throws Exception {
