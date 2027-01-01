@@ -397,6 +397,22 @@ public class TestBuildDocument extends TestCase {
 		assertEquals(0, new SpdxDocument(modelStore, DOC_NAMESPACE, null, false).verify().size());
 	}
 	
+	public void testDuplicatePackageSupplier() throws Exception {
+		for (String supplier : new String[] {PACKAGE_SUPPLIER_TAG, "PackageSupplier: Organization: Example Corp"}) {
+			String document = SIMPLE_TAGDOCUMENT.replace(PACKAGE_SUPPLIER_TAG, PACKAGE_SUPPLIER_TAG + "\n" + supplier);
+			InputStream bais = new ByteArrayInputStream(document.getBytes());
+			HandBuiltParser parser = new HandBuiltParser(new NoCommentInputStream(bais));
+			Properties constants = CommonCode.getTextFromProperties("org/spdx/tag/SpdxTagValueConstants.properties");
+			parser.setBehavior(new BuildDocument(new InMemSpdxStore(), constants, new ArrayList<>()));
+			try {
+				parser.data();
+				fail("Expected duplicate PackageSupplier to be rejected");
+			} catch (InvalidSpdxTagFileException e) {
+				assertTrue(e.getMessage(), e.getMessage().contains("Multiple values for PackageSupplier"));
+			}
+		}
+	}
+
 	public void testNoExtractedText() throws Exception {
 		InputStream bais = new ByteArrayInputStream(TAG_DOCUMENT_NO_EXTRACTED_TEXT.getBytes());
 		HandBuiltParser parser = new HandBuiltParser(new NoCommentInputStream(bais));
