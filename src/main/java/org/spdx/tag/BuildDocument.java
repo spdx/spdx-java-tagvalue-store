@@ -963,6 +963,9 @@ public class BuildDocument implements TagValueBehavior {
 		} else if (tag.equals(constants.getProperty("PROP_PACKAGE_FILE_NAME"))) {
 			pkg.setPackageFileName(value);
 		} else if (tag.equals(constants.getProperty("PROP_PACKAGE_SUPPLIER"))) {
+			if (pkg.getSupplier().isPresent()) {
+				throw new InvalidSpdxTagFileException("Multiple values for PackageSupplier found. Line: " + lineNumber);
+			}
 			pkg.setSupplier(value);
 		} else if (tag.equals(constants.getProperty("PROP_PACKAGE_ORIGINATOR"))) {
 			pkg.setOriginator(value);
